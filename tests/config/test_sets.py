@@ -186,6 +186,28 @@ def test_core_config_redefine_matching_keeps_first(tox_ini_conf: ToxIniCreator) 
     assert core.get("duplicate_alias", str) == "default"
 
 
+def test_core_config_redefine_desc_differs_keeps_first(tox_ini_conf: ToxIniCreator) -> None:
+    core = tox_ini_conf("[tox]").core
+    first = core.add_config(["duplicate", "duplicate_alias"], of_type=str, default="default", desc="first wording")
+
+    duplicate = core.add_config(["duplicate", "duplicate_alias"], of_type=str, default="default", desc="second wording")
+
+    assert duplicate is first
+    assert core.get("duplicate", str) == "default"
+    assert core.get("duplicate_alias", str) == "default"
+
+
+def test_core_config_redefine_new_alias_fails(tox_ini_conf: ToxIniCreator) -> None:
+    core = tox_ini_conf("[tox]").core
+    core.add_config("duplicate", of_type=str, default="default", desc="duplicate")
+
+    with pytest.raises(ValueError, match="duplicate configuration definition for tox"):
+        core.add_config(["duplicate", "duplicate_alias"], of_type=str, default="default", desc="duplicate")
+
+    assert core.get("duplicate", str) == "default"
+    assert "duplicate_alias" not in core
+
+
 def test_core_config_redefine_matching_partial_keeps_first(tox_ini_conf: ToxIniCreator) -> None:
     def post_process(value: str, suffix: str) -> str:
         return f"{value}{suffix}"

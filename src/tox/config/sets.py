@@ -473,13 +473,17 @@ class CoreConfigSet(ConfigSet):
     @override
     def _on_duplicate_conf(self, key: str, definition: ConfigDefinition[V]) -> bool:
         # core definitions may be defined multiple times as long as all their options match, first defined wins
+        # a compatible duplicate keeps the definition that is already registered (and its aliases), an incompatible
+        # one raises the duplicate definition error
         if self._definitions_compatible(self._defined[key], definition):
             return True
         return super()._on_duplicate_conf(key, definition)
 
     @staticmethod
     def _definitions_compatible(first: ConfigDefinition[V], second: ConfigDefinition[V]) -> bool:
-        if tuple(first.keys) != tuple(second.keys) or first.desc != second.desc:
+        # only the parts that decide the value of a setting make two definitions incompatible - the description is a
+        # help text, it cannot change the value, so a wording difference keeps the first definition instead of failing
+        if tuple(first.keys) != tuple(second.keys):
             return False
         if isinstance(first, ConfigConstantDefinition) and isinstance(second, ConfigConstantDefinition):
             return CoreConfigSet._values_compatible(first.value, second.value)
